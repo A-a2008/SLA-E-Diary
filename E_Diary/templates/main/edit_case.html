@@ -280,7 +280,7 @@
         court: '{{ case.court }}',
         court_hall: '{{ case.court_hall }}',
         floor: '{{ case.floor }}',
-        case_type: '{{ case.case_type }}',
+        case_type: '{{ case.case_type|escapejs }}',
         case_number: '{{ case.case_number }}',
         case_year: '{{ case.case_year }}',
         party_1: '{{ case.party_1|escapejs }}',
@@ -543,11 +543,13 @@
 
     function findCaseTypeLabel(value) {
         for (var key in caseTypes) {
-            caseTypes[key].forEach(function(group) {
-                group.items.forEach(function(item) {
-                    if (item.value === value) return item.label;
-                });
-            });
+            for (var g = 0; g < caseTypes[key].length; g++) {
+                for (var i = 0; i < caseTypes[key][g].items.length; i++) {
+                    if (caseTypes[key][g].items[i].value === value) {
+                        return caseTypes[key][g].items[i].label;
+                    }
+                }
+            }
         }
         return value;
     }
@@ -665,7 +667,7 @@
         }
         buildCaseTypeDropdown(groups);
         if (existingCase.case_type) {
-            var label = findCaseTypeLabel(existingCase.case_type);
+            var label = findCaseTypeLabel(existingCase.case_type) || existingCase.case_type;
             selectCaseType(existingCase.case_type, label);
         }
     };
