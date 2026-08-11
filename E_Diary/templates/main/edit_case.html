@@ -322,6 +322,13 @@
         { value: 'mandya_pandavapura',   label: 'Court Complex, Pandavapura' },
         { value: 'mandya_krishnarajapet',label: 'Court Complex, Krishnarajapet' }
     ];
+    const ramanagaraCourts = [
+        { value: 'ramanagara_district',    label: 'District Court Complex, Ramanagara' },
+        { value: 'ramanagara_channapatna', label: 'Court Complex, Channapatna' },
+        { value: 'ramanagara_kanakapura',  label: 'Court Complex, Kanakapura' },
+        { value: 'ramanagara_magadi',      label: 'Court Complex, Magadi' },
+        { value: 'ramanagara_harohalli',   label: 'Court Complex, Harohalli' }
+    ];
     const ruralCourts = [
         { value: 'city_civil_rural',       label: 'City Civil Court Complex, Bengaluru Rural' },
         { value: 'dist_session_rural',     label: 'PRL. District and Sessions Judge, Bengaluru Rural' },
@@ -634,6 +641,7 @@
         var courtList = urbanCourts;
         if (jurisdiction === 'rural') courtList = ruralCourts;
         else if (jurisdiction === 'mandya') courtList = mandyaCourts;
+        else if (jurisdiction === 'ramanagara') courtList = ramanagaraCourts;
         populateSelect(document.getElementById('court'), courtList, existingCase.court);
         showCommonFields('district');
         if (existingCase.court) {

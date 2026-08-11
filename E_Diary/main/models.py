@@ -53,6 +53,7 @@ class Jurisdiction(models.TextChoices):
     URBAN = 'urban', 'Bengaluru Urban'
     RURAL = 'rural', 'Bengaluru Rural'
     MANDYA = 'mandya', 'Mandya'
+    RAMANAGARA = 'ramanagara', 'Ramanagara'
 
 
 class Party1Type(models.TextChoices):
