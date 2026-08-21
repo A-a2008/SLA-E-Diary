@@ -450,10 +450,11 @@ def create_entry_from_extraction(extraction, case, advocate=None):
     if mediation_next_date and not is_mediation:
         case.mediation_status = MediationStatus.REFERRED
         case.mediation_next_date = mediation_next_date
+        case.mediation_referred_date = previous_date or today
         case.save()
 
         _upsert_entry(
-            case, 'mediation', previous_date, advocate, biz_text, 'Mediation',
+            case, 'mediation_start', previous_date, advocate, biz_text, 'Mediation Started',
             mediation_next_date,
             court='Karnataka Mediation Centre',
             court_hall='Mediation',
@@ -551,7 +552,9 @@ def update_last_entry_from_advance(extraction, case, advocate=None):
 
     if mediation_next_date:
         # Also update the last mediation diary entry if one exists
-        last_mediation = case.diary_entries.filter(entry_type='mediation').order_by('-next_date').first()
+        last_mediation = case.diary_entries.filter(
+            entry_type__in=['mediation', 'mediation_start']
+        ).order_by('-next_date').first()
         if last_mediation:
             last_mediation.next_date = mediation_next_date
             last_mediation.save()

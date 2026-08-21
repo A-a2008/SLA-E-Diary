@@ -72,7 +72,10 @@ def classify_business_entry(entry):
     stage = (entry.stage or '').strip()
 
     # Mediation-specific classification
-    if entry.entry_type == 'mediation':
+    if entry.entry_type in ('mediation', 'mediation_start'):
+        if entry.entry_type == 'mediation_start':
+            # 'Mediation Started' is a tracking entry, not billable work
+            return []
         text = (advocate_text + ' ' + ecourts_text).lower()
         stage_lower = stage.lower()
         # Not our mediation — just a date trail or other party's private mediation

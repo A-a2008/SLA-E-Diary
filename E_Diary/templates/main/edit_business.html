@@ -6,7 +6,7 @@
     <div class="inner">
         <a href="{% url 'diary_entry_case' case.id %}" class="button small" style="margin-bottom: 1.5rem;">&larr; Back to Case</a>
 
-        <h1 style="margin-bottom: 0.25rem;">Edit Business Entry</h1>
+         <h1 style="margin-bottom: 0.25rem;">{% if entry.entry_type == 'mediation_start' %}Edit Mediation Start{% elif entry.entry_type == 'mediation' %}Edit Mediation Entry{% else %}Edit Business Entry{% endif %}</h1>
         <p style="color: #585858; margin-bottom: 1.5rem;">
             <strong>{{ case.case_type }} {{ case.case_number }}/{{ case.case_year }}</strong>
             &mdash; {% if case.represents_party_1 %}<strong>{{ case.party_1 }}</strong>{% else %}{{ case.party_1 }}{% endif %} vs {% if case.represents_party_2 %}<strong>{{ case.party_2 }}</strong>{% else %}{{ case.party_2 }}{% endif %}

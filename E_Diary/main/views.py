@@ -546,6 +546,7 @@ def refer_to_mediation(request, case_id):
 
     if request.method == 'POST':
         mediation_date = request.POST.get('mediation_date')
+        referred_date = request.POST.get('mediation_referred_date')
         notes = request.POST.get('notes', '').strip()
 
         if mediation_date:
@@ -555,18 +556,28 @@ def refer_to_mediation(request, case_id):
                 messages.error(request, 'Invalid date.')
                 return redirect('diary_entry_case', case_id=case.id)
 
+            if referred_date:
+                try:
+                    referred_date_obj = datetime.datetime.strptime(referred_date, '%Y-%m-%d').date()
+                except ValueError:
+                    messages.error(request, 'Invalid referral date.')
+                    return redirect('diary_entry_case', case_id=case.id)
+            else:
+                referred_date_obj = datetime.date.today()
+
             case.mediation_status = MediationStatus.REFERRED
             case.mediation_next_date = mediation_date_obj
+            case.mediation_referred_date = referred_date_obj
             case.save()
 
-            business_text = 'Case referred to Karnataka Mediation Centre.'
+            start_text = 'Mediation started. Referred to Karnataka Mediation Centre.'
             if notes:
-                business_text += f'\n\nNotes: {notes}'
+                start_text += f'\n\nNotes: {notes}'
 
             create_diary_entry(
                 case=case,
-                entry_type='mediation',
-                previous_date=datetime.date.today(),
+                entry_type='mediation_start',
+                previous_date=referred_date_obj,
                 court='Karnataka Mediation Centre',
                 court_hall='Mediation',
                 floor=0,
@@ -575,13 +586,13 @@ def refer_to_mediation(request, case_id):
                 representing_parties=case.representing_parties,
                 party_1_total=case.party_1_total,
                 party_2_total=case.party_2_total,
-                stage='Mediation',
-                business=business_text,
+                stage='Mediation Started',
+                business=start_text,
                 next_date=mediation_date_obj,
                 advocate=request.user,
             )
 
-            messages.success(request, f'Case referred to mediation. Next mediation date: {mediation_date}')
+            messages.success(request, f'Case referred to mediation. Mediation date: {mediation_date}')
         else:
             messages.error(request, 'Please provide a mediation date.')
 
@@ -589,7 +600,7 @@ def refer_to_mediation(request, case_id):
 
     return render(request, 'main/refer_to_mediation.html', {
         'case': case, 'court_display': COURT_LABELS.get(case.court, case.court),
-        'mediation_statuses': MediationStatus,
+        'mediation_statuses': MediationStatus, 'today': datetime.date.today(),
     })
 
 
@@ -790,7 +801,7 @@ def edit_business(request, entry_id):
 
     if request.method == 'POST':
         entry.previous_date = (request.POST.get('previous_date') or '').strip()
-        if entry.entry_type != 'mediation':
+        if entry.entry_type not in ('mediation', 'mediation_start'):
             entry.court = COURT_LABELS.get(entry.case.court, entry.case.court)
             entry.court_hall = entry.case.court_hall
             entry.floor = entry.case.floor
@@ -799,6 +810,17 @@ def edit_business(request, entry_id):
         entry.stage = (request.POST.get('stage') or '').strip()
         entry.business = (request.POST.get('business') or '').strip()
         entry.next_date = (request.POST.get('next_date') or '').strip()
+
+        if entry.entry_type == 'mediation_start':
+            # Keep the case's referral date in sync with the entry's previous_date
+            if entry.previous_date:
+                try:
+                    ref_date = datetime.datetime.strptime(entry.previous_date, '%Y-%m-%d').date()
+                    if entry.case.mediation_referred_date != ref_date:
+                        entry.case.mediation_referred_date = ref_date
+                        entry.case.save()
+                except ValueError:
+                    pass
 
         safe_rep = re.sub(r'\W+', '_', entry.representing.lower()).strip('_')
         representing_party_field = f'representing_{safe_rep}_indices'
@@ -1097,7 +1119,7 @@ def cause_list(request):
             mediation_court_by_case = {}
             for de in diary_entries_for_stage:
                 stage_by_case[de['case_id']] = de['stage']
-                if de['entry_type'] == 'mediation':
+                if de['entry_type'] in ('mediation', 'mediation_start'):
                     mc = de['court']
                     mh = de['court_hall']
                     if mc not in COURT_TO_BUILDING:

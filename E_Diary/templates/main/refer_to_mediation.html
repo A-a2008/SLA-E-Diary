@@ -37,13 +37,20 @@
         <hr style="margin: 2rem 0;">
         {% endif %}
 
-        <h3>{% if case.mediation_status == mediation_statuses.NONE %}Refer to Mediation{% else %}Re-refer to Mediation{% endif %}</h3>
+         <h3>{% if case.mediation_status == mediation_statuses.NONE %}Refer to Mediation{% else %}Re-refer to Mediation{% endif %}</h3>
         <form method="POST">
             {% csrf_token %}
 
             <div style="margin-bottom: 1.25rem;">
                 <label for="mediation_date">Mediation Date <span style="color: #c62828;">*</span></label>
                 <input type="date" name="mediation_date" id="mediation_date" value="{{ case.mediation_next_date|date:'Y-m-d' }}" required>
+            </div>
+
+            <div style="margin-bottom: 1.25rem;">
+                <label for="mediation_referred_date">Referral Date</label>
+                <input type="date" name="mediation_referred_date" id="mediation_referred_date"
+                       value="{% if case.mediation_referred_date %}{{ case.mediation_referred_date|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}">
+                <small style="color: #999; display: block; margin-top: 0.25rem;">The date this referral was entered. Defaults to today.</small>
             </div>
 
             <div style="margin-bottom: 1.25rem;">

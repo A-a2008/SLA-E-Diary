@@ -556,7 +556,7 @@ def edit_classification(request, entry_id):
         defaults={'auto_classified': True}
     )
     charge_types = get_applicable_charge_types(case)
-    if entry.entry_type == 'mediation':
+    if entry.entry_type in ('mediation', 'mediation_start'):
         charge_types = charge_types.filter(code='mediation_attended')
     else:
         charge_types = charge_types.exclude(code='mediation_attended')

@@ -57,7 +57,7 @@ def caseclient_ids(case):
 
 @register.filter
 def filter_charges(charge_types, entry_type):
-    if entry_type == 'mediation':
+    if entry_type in ('mediation', 'mediation_start'):
         return [ct for ct in charge_types if ct.code == 'mediation_attended']
     return [ct for ct in charge_types if ct.code != 'mediation_attended']
 

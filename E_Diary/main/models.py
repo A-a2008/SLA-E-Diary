@@ -91,6 +91,7 @@ class MediationStatus(models.TextChoices):
 class MediationEntryType(models.TextChoices):
     BUSINESS = 'business', 'Court Business'
     MEDIATION = 'mediation', 'Mediation'
+    MEDIATION_START = 'mediation_start', 'Mediation Start'
 
 
 class Case(models.Model):
@@ -98,6 +99,9 @@ class Case(models.Model):
     court_level = models.CharField(max_length=20, choices=CourtLevel.choices)
     mediation_status = models.CharField(max_length=20, choices=MediationStatus.choices, default=MediationStatus.NONE)
     mediation_next_date = models.DateField(null=True, blank=True)
+    mediation_referred_date = models.DateField(null=True, blank=True,
+        help_text="Date the case was referred to mediation (the referral date).")
+
     related_case = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='execution_cases')
     court = models.CharField(max_length=100)
     court_hall = models.CharField(max_length=100)

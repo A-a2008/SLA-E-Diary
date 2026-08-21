@@ -5,14 +5,14 @@ from .models import *
 
 @admin.register(Case)
 class CaseAdmin(admin.ModelAdmin):
-    list_display = ('case_type', 'case_number', 'case_year', 'party_1', 'party_2', 'court', 'disposed')
-    list_filter = ('disposed', 'court_level', 'jurisdiction')
+    list_display = ('case_type', 'case_number', 'case_year', 'party_1', 'party_2', 'court', 'mediation_status', 'mediation_next_date', 'mediation_referred_date', 'disposed')
+    list_filter = ('disposed', 'court_level', 'jurisdiction', 'mediation_status')
     search_fields = ('case_number', 'party_1', 'party_2', 'case_type')
 
 @admin.register(DiaryEntry)
 class DiaryEntryAdmin(admin.ModelAdmin):
-    list_display = ('case', 'previous_date', 'next_date', 'stage', 'advocate', 'created_at')
-    list_filter = ('stage', 'previous_date', 'next_date')
+    list_display = ('case', 'previous_date', 'next_date', 'entry_type', 'stage', 'advocate', 'created_at')
+    list_filter = ('entry_type', 'stage', 'previous_date', 'next_date')
     search_fields = ('case__case_number', 'case__party_1', 'case__party_2', 'business')
 
 @admin.register(CauseListEntry)
