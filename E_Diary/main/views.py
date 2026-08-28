@@ -1573,7 +1573,7 @@ def cause_list_pdf(request):
     mediation_court_by_case = {}
     for de in diary_entries_for_stage:
         stage_by_case[de['case_id']] = de['stage']
-        if de['entry_type'] == 'mediation':
+        if de['entry_type'] in ('mediation', 'mediation_start'):
             mc = de['court']
             mh = de['court_hall']
             if mc not in COURT_TO_BUILDING:
