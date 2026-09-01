@@ -222,17 +222,18 @@ class DiaryEntry(models.Model):
             super().save(*args, **kwargs)
             return
         is_new = self.pk is None
-        if not is_new:
-            old = DiaryEntry.objects.filter(pk=self.pk).values('business', 'ecourts_business').first()
-            if old:
-                biz_changed = old['business'] != self.business
-                ec_changed = old['ecourts_business'] != self.ecourts_business
-                if biz_changed or ec_changed:
-                    if self.business or self.ecourts_business:
-                        from .ecourts_integration import summarize_business
-                        self.business_summary = summarize_business(
-                            self.business, self.ecourts_business, case=self.case
-                        )
+        # AI summarize on edit disabled - instant save (uncomment to re-enable NVIDIA)
+        # if not is_new:
+        #     old = DiaryEntry.objects.filter(pk=self.pk).values('business', 'ecourts_business').first()
+        #     if old:
+        #         biz_changed = old['business'] != self.business
+        #         ec_changed = old['ecourts_business'] != self.ecourts_business
+        #         if biz_changed or ec_changed:
+        #             if self.business or self.ecourts_business:
+        #                 from .ecourts_integration import summarize_business
+        #                 self.business_summary = summarize_business(
+        #                     self.business, self.ecourts_business, case=self.case
+        #                 )
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -342,6 +343,23 @@ class CourtHallIncharge(models.Model):
 
     def __str__(self):
         return f"{self.court_hall} on {self.date} ({'incharge' if self.is_incharge else 'not'})"
+
+
+class JudgeOnLeave(models.Model):
+    date = models.DateField()
+    court = models.CharField(max_length=100)
+    court_hall = models.CharField(max_length=100)
+    is_on_leave = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ['date', 'court', 'court_hall']
+        verbose_name = 'Judge On Leave'
+        verbose_name_plural = 'Judges On Leave'
+
+    def __str__(self):
+        return f"{self.court_hall} on {self.date} (on leave)"
 
 
 class SiteSetting(models.Model):

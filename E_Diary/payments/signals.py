@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 @receiver(post_save, sender=DiaryEntry)
 def auto_classify_entry(sender, instance, created, **kwargs):
+    return  # disabled - AI payment classification off (enable for local dev); business entry now instant
     if getattr(instance, '_skip_payments', False):
         return
     if instance.entry_type not in ('business', 'mediation'):

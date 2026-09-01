@@ -28,6 +28,11 @@
         <strong>Not to be taken:</strong> {{ not_to_be_taken|join:", " }}
     </div>
     {% endif %}
+    {% if judges_on_leave %}
+    <div class="wed-sat-box">
+        <strong>Judges on Leave:</strong> {{ judges_on_leave_labels|join:", " }}
+    </div>
+    {% endif %}
 
     {% for bldg_code, bldg_entries in building_groups %}
     <h2>{{ bldg_code|building_label }}</h2>
@@ -75,6 +80,9 @@
                     {% if ich %}<br><strong>{{ ich }}</strong>{% endif %}
                     {% endwith %}
                     {% endif %}
+                    {% if hall_key in judges_on_leave %}
+                    <br><span style="color: #c44569;">★ Judge on Leave</span>
+                    {% endif %}
                     {% endwith %}
                     {% endwith %}
                     {% endwith %}
@@ -115,6 +123,9 @@
                     {% with ich=court_hall_incharges|dict_key:hall_key %}
                     {% if ich %}<br><strong>{{ ich }}</strong>{% endif %}
                     {% endwith %}
+                    {% endif %}
+                    {% if hall_key in judges_on_leave %}
+                    <br><span style="color: #c44569;">★ Judge on Leave</span>
                     {% endif %}
                     {% endwith %}
                     {% endwith %}

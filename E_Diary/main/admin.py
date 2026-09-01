@@ -32,6 +32,12 @@ class CourtHallInchargeAdmin(admin.ModelAdmin):
     list_display = ('date', 'court', 'court_hall', 'is_incharge')
     list_filter = ('date', 'court')
     search_fields = ('court_hall',)
+
+@admin.register(JudgeOnLeave)
+class JudgeOnLeaveAdmin(admin.ModelAdmin):
+    list_display = ('date', 'court', 'court_hall', 'is_on_leave')
+    list_filter = ('date', 'court')
+    search_fields = ('court_hall',)
 @admin.register(SiteSetting)
 class SiteSettingAdmin(admin.ModelAdmin):
     list_display = ('key', 'value')

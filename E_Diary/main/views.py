@@ -18,7 +18,7 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from .models import Party1Type, Party2Type, Jurisdiction, CourtLevel, MediationStatus, MediationEntryType, Case, DiaryEntry, CauseListEntry, UserProfile, UserRole, CourtHallNote, Reminder, CourtHallIncharge, SiteSetting
+from .models import Party1Type, Party2Type, Jurisdiction, CourtLevel, MediationStatus, MediationEntryType, Case, DiaryEntry, CauseListEntry, UserProfile, UserRole, CourtHallNote, Reminder, CourtHallIncharge, JudgeOnLeave, SiteSetting
 from .constants import COURT_LABELS, BUILDING_LABELS, BUILDING_ORDER, COURT_TO_BUILDING, COURT_HALLS, COURT_HALL_FLOORS
 from .services import search_cases, get_latest_entry_data, create_diary_entry, create_case, dispose_case, reinstate_case
 from .telegram_utils import send_message
@@ -764,13 +764,14 @@ def add_business(request, case_id):
             advocate=request.user,
         )
 
-        from .ecourts_integration import summarize_business
-        summary = summarize_business(
-            business, entry.ecourts_business or '', case=case
-        )
-        if summary:
-            entry.business_summary = summary
-            entry.save(update_fields=['business_summary'])
+        # AI summarize disabled - instant business entry (uncomment to re-enable NVIDIA)
+        # from .ecourts_integration import summarize_business
+        # summary = summarize_business(
+        #     business, entry.ecourts_business or '', case=case
+        # )
+        # if summary:
+        #     entry.business_summary = summary
+        #     entry.save(update_fields=['business_summary'])
 
         if request.POST.get('needs_reminder'):
             reminder_task = request.POST.get('reminder_task', '').strip()
@@ -1079,6 +1080,22 @@ def cause_list(request):
                         is_incharge=True,
                         incharge_court_hall=hall_val or None,
                     )
+            # Save judges on leave checkboxes (same pattern, no alternative hall)
+            judge_leave_keys = set()
+            for key in request.POST:
+                if key.startswith('judge_on_leave_'):
+                    court_hall_key = key[len('judge_on_leave_'):]
+                    judge_leave_keys.add(court_hall_key)
+            JudgeOnLeave.objects.filter(date=date_obj_incharge).delete()
+            for ch_key in judge_leave_keys:
+                parts = ch_key.split('__', 1)
+                if len(parts) == 2:
+                    JudgeOnLeave.objects.create(
+                        date=date_obj_incharge,
+                        court=parts[0],
+                        court_hall=parts[1],
+                        is_on_leave=True,
+                    )
 
         return redirect(f'{request.path}?date={date_str}')
 
@@ -1164,6 +1181,11 @@ def cause_list(request):
         for chi in CourtHallIncharge.objects.filter(date=date_obj, is_incharge=True):
             court_hall_incharges[f"{chi.court}__{chi.court_hall}"] = chi.incharge_court_hall or ''
 
+    judges_on_leave = {}
+    if date_str and date_obj:
+        for j in JudgeOnLeave.objects.filter(date=date_obj, is_on_leave=True):
+            judges_on_leave[f"{j.court}__{j.court_hall}"] = True
+
     unique_hall_keys = []
     seen = set()
     for e in entries:
@@ -1194,6 +1216,7 @@ def cause_list(request):
         'court_hall_notes': court_hall_notes,
         'unique_hall_keys': unique_hall_keys,
         'court_hall_incharges': court_hall_incharges,
+        'judges_on_leave': judges_on_leave,
         'court_halls_on_date': court_halls_on_date,
         'not_to_be_taken': not_to_be_taken,
         'family_further_dates': family_further_dates,
@@ -1266,6 +1289,10 @@ def cause_list_docx(request):
     for chi in CourtHallIncharge.objects.filter(date=date_obj, is_incharge=True):
         court_hall_incharges[f"{chi.court}__{chi.court_hall}"] = chi.incharge_court_hall or ''
 
+    judges_on_leave = {}
+    for j in JudgeOnLeave.objects.filter(date=date_obj, is_on_leave=True):
+        judges_on_leave[f"{j.court}__{j.court_hall}"] = True
+
     doc = Document()
 
     section = doc.sections[0]
@@ -1330,6 +1357,21 @@ def cause_list_docx(request):
         ntb_val.font.name = 'Helvetica'
         ntb_para.paragraph_format.space_after = Pt(8)
 
+    if judges_on_leave:
+        jol_para = doc.add_paragraph()
+        jol_run = jol_para.add_run('Judges on Leave: ')
+        jol_run.bold = True
+        jol_run.font.size = Pt(9)
+        jol_run.font.name = 'Helvetica'
+        jol_labels = []
+        for key in judges_on_leave:
+            court_code, hall = key.split('__', 1)
+            jol_labels.append(f"{COURT_LABELS.get(court_code, court_code)} — {hall}")
+        jol_val = jol_para.add_run(', '.join(jol_labels))
+        jol_val.font.size = Pt(9)
+        jol_val.font.name = 'Helvetica'
+        jol_para.paragraph_format.space_after = Pt(8)
+
     from itertools import groupby
     current_building = None
 
@@ -1373,6 +1415,10 @@ def cause_list_docx(request):
                             run_ich = p.add_run(f"\n{ich_hall}")
                             run_ich.bold = True
                             set_run_font(run_ich)
+                    if hall_key in judges_on_leave:
+                        run_leave = p.add_run("\n★ Judge on Leave")
+                        run_leave.font.color.rgb = RGBColor(0xc4, 0x45, 0x69)
+                        set_run_font(run_leave)
                 elif i == 3:
                     run0 = p.add_run(f"{case_num}\n")
                     run0.bold = True
@@ -1608,6 +1654,10 @@ def cause_list_pdf(request):
     for chi in CourtHallIncharge.objects.filter(date=date_obj, is_incharge=True):
         court_hall_incharges[f"{chi.court}__{chi.court_hall}"] = chi.incharge_court_hall or ''
 
+    judges_on_leave = {}
+    for j in JudgeOnLeave.objects.filter(date=date_obj, is_on_leave=True):
+        judges_on_leave[f"{j.court}__{j.court_hall}"] = True
+
     court_halls_on_date = []
     seen_halls = set()
     for e in entries:
@@ -1621,11 +1671,18 @@ def cause_list_pdf(request):
     not_to_be_taken = _get_not_to_be_taken(date_obj)
     family_further_dates = _get_family_further_dates(date_obj, set(not_to_be_taken) if not_to_be_taken else None)
 
+    judges_on_leave_labels = []
+    for key in judges_on_leave:
+        court_code, hall = key.split('__', 1)
+        judges_on_leave_labels.append(f"{COURT_LABELS.get(court_code, court_code)} — {hall}")
+
     html_str = render(request, 'main/cause_list_pdf.html', {
         'entries': entries, 'building_groups': building_groups,
         'date_str': date_str, 'date_obj': date_obj,
         'court_labels': COURT_LABELS, 'court_to_building': COURT_TO_BUILDING,
         'court_hall_incharges': court_hall_incharges,
+        'judges_on_leave': judges_on_leave,
+        'judges_on_leave_labels': judges_on_leave_labels,
         'court_halls_on_date': court_halls_on_date,
         'not_to_be_taken': not_to_be_taken,
         'family_further_dates': family_further_dates,
