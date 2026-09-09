@@ -68,6 +68,18 @@ def client_list(request):
 
 @payments_access_required
 def client_add(request):
+    # Optional case context: ?case_id=<id> preselects that case in the form.
+    # Carried through POST via hidden input so redirect-back works.
+    def _resolve_case(cid):
+        try:
+            return Case.objects.filter(id=int(cid)).first() if cid else None
+        except (TypeError, ValueError):
+            return None
+
+    return_case = _resolve_case(
+        request.POST.get('return_case_id') if request.method == 'POST'
+        else request.GET.get('case_id')
+    )
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
         phone = request.POST.get('phone', '').strip()
@@ -77,10 +89,43 @@ def client_add(request):
         elif not phone:
             messages.error(request, 'Phone number is required.')
         else:
-            client = Client.objects.create(name=name, phone=phone, address=address)
+            case_ids = request.POST.getlist('cases')
+            with transaction.atomic():
+                client = Client.objects.create(name=name, phone=phone, address=address)
+                linked = 0
+                for cid in case_ids:
+                    c = _resolve_case(cid)
+                    if c:
+                        _, created = CaseClient.objects.get_or_create(case=c, client=client)
+                        if created:
+                            linked += 1
+            if return_case:
+                if linked:
+                    messages.success(request, f'Client "{client.name}" created and added to {return_case}.')
+                else:
+                    messages.success(request, f'Client "{client.name}" created.')
+                return redirect(f'/payments/cases/{return_case.id}/?tab=clients')
             messages.success(request, f'Client "{client.name}" created.')
             return redirect('payments:client_list')
-    return render(request, 'payments/client_form.html', {'client': None})
+    cases = Case.objects.all().order_by('-id')[:200]
+    if request.method == 'POST':
+        # Preserve the user's checkbox selections when re-rendering after a validation error
+        # (do NOT force-add return_case — the user may have deliberately unchecked it).
+        preselected_case_ids = set()
+        for cid in request.POST.getlist('cases'):
+            try:
+                preselected_case_ids.add(int(cid))
+            except (TypeError, ValueError):
+                continue
+    else:
+        preselected_case_ids = {return_case.id} if return_case else set()
+    return render(request, 'payments/client_form.html', {
+        'client': None,
+        'cases': cases,
+        'preselected_case_ids': preselected_case_ids,
+        'return_case_id': return_case.id if return_case else None,
+        'return_case': return_case,
+    })
 
 
 @payments_access_required

@@ -4,8 +4,14 @@
 <div id="main">
   <div class="inner">
     <h1>{% if client %}Edit Client{% else %}Add Client{% endif %}</h1>
+    {% if return_case %}
+    <p style="color: #585858;">Will return to <strong>{{ return_case.case_type }}/{{ return_case.case_number }}/{{ return_case.case_year }}</strong> ({{ return_case.party_1 }} vs {{ return_case.party_2 }}) after creating.</p>
+    {% endif %}
     <form method="post">
       {% csrf_token %}
+      {% if return_case_id %}
+      <input type="hidden" name="return_case_id" value="{{ return_case_id }}">
+      {% endif %}
       <div class="row gtr-uniform">
         <div class="col-6 col-12-xsmall">
           <label for="name">Name *</label>
@@ -19,14 +25,51 @@
           <label for="address">Address</label>
           <textarea name="address" id="address" rows="3">{{ client.address|default:'' }}</textarea>
         </div>
+        {% if not client %}
+        <div class="col-12">
+          <label>Link to Case(s) <small>(optional — select cases to add this client to)</small></label>
+          <input type="text" id="case-search" placeholder="Search cases by number or party..." style="width: 100%; margin-bottom: 0.5rem;">
+          <div class="table-wrapper" style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px;">
+            <table>
+              <thead><tr><th>Select</th><th>Case</th><th>Parties</th></tr></thead>
+              <tbody id="case-table-body">
+                {% for c in cases %}
+                <tr class="case-row" data-search="{{ c.case_type|lower }} {{ c.case_number }} {{ c.case_year }} {{ c.party_1|lower }} {{ c.party_2|lower }}">
+                  <td>
+                    <input type="checkbox" name="cases" value="{{ c.id }}"
+                           id="case_{{ c.id }}"
+                           {% if c.id in preselected_case_ids %}checked{% endif %}>
+                    <label for="case_{{ c.id }}"></label>
+                  </td>
+                  <td>{{ c.case_type }}/{{ c.case_number }}/{{ c.case_year }}</td>
+                  <td>{{ c.party_1 }} vs {{ c.party_2 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3">No cases found.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% endif %}
         <div class="col-12">
           <ul class="actions">
             <li><input type="submit" value="{% if client %}Update{% else %}Create{% endif %} Client" class="primary"></li>
-            <li><a href="{% url 'payments:client_list' %}" class="button">Cancel</a></li>
+            <li><a href="{% if return_case_id %}{% url 'payments:case_pricing' return_case_id %}?tab=clients{% else %}{% url 'payments:client_list' %}{% endif %}" class="button">Cancel</a></li>
           </ul>
         </div>
       </div>
     </form>
   </div>
 </div>
+{% if not client %}
+<script>
+document.getElementById('case-search')?.addEventListener('keyup', function() {
+  var q = this.value.toLowerCase();
+  document.querySelectorAll('.case-row').forEach(function(row) {
+    row.style.display = row.dataset.search.includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endif %}
 {% endblock %}

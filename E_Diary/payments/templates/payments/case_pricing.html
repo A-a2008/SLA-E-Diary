@@ -219,13 +219,14 @@
               <td>{{ client.phone }}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="3">No clients in database. <a href="{% url 'payments:client_add' %}">Add one</a>.</td></tr>
+            <tr><td colspan="3">No clients in database. <a href="{% url 'payments:client_add' %}?case_id={{ case.id }}">Add one</a>.</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       <ul class="actions" style="margin-top: 0.5rem;">
         <li><input type="submit" value="Save Clients" class="primary"></li>
+        <li><a href="{% url 'payments:client_add' %}?case_id={{ case.id }}" class="button">+ Add New Client</a></li>
       </ul>
     </form>
     <script>

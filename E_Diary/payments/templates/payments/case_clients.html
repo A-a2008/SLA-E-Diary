@@ -29,6 +29,7 @@
       </div>
       <ul class="actions">
         <li><input type="submit" value="Save Clients" class="primary"></li>
+        <li><a href="{% url 'payments:client_add' %}?case_id={{ case.id }}" class="button">+ Add New Client</a></li>
         <li><a href="{% url 'payments:case_pricing' case.id %}" class="button">Back</a></li>
       </ul>
     </form>
