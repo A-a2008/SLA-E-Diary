@@ -1922,11 +1922,37 @@ def add_mediation_business(request, case_id):
         messages.success(request, 'Mediation business added.')
         return redirect('diary_entry_case', case_id=case.id)
 
+    mediation_default_date, mediation_default_time = _get_mediation_defaults(case)
+
     return render(request, 'main/add_mediation_business.html', {
         'case': case, 'latest_data': latest_data,
         'today': datetime.date.today(),
         'default_time': '14:30',
+        'mediation_default_date': mediation_default_date,
+        'mediation_default_time': mediation_default_time,
     })
+
+
+def _get_mediation_defaults(case):
+    """Return (default_date, default_time_str) for a new mediation entry.
+
+    Date: next_date of the latest mediation/mediation_start entry.
+    Time: CauseListEntry.mediation_time for that date (preferred),
+    falling back to the DiaryEntry's own mediation_time, else '14:30'.
+    Returns (None, '14:30') when no previous mediation entry exists.
+    """
+    prev = case.diary_entries.filter(
+        entry_type__in=['mediation', 'mediation_start']
+    ).order_by('-next_date', '-previous_date').first()
+    if not prev or not prev.next_date:
+        return None, '14:30'
+    time_str = '14:30'
+    cl = CauseListEntry.objects.filter(date=prev.next_date, case=case).first()
+    if cl and cl.mediation_time:
+        time_str = cl.mediation_time.strftime('%H:%M')
+    elif prev.mediation_time:
+        time_str = prev.mediation_time.strftime('%H:%M')
+    return prev.next_date, time_str
 
 
 @login_required

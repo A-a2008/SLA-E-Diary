@@ -18,11 +18,11 @@
                 <div style="flex: 1; min-width: 200px;">
                     <label for="previous_date">Mediation Date <span style="color: #c62828;">*</span></label>
                     <input type="date" name="previous_date" id="previous_date"
-                        value="{% if latest_data %}{{ latest_data.next_date|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}" required>
+                        value="{% if mediation_default_date %}{{ mediation_default_date|date:'Y-m-d' }}{% elif latest_data %}{{ latest_data.next_date|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}" required>
                 </div>
                 <div style="flex: 1; min-width: 120px;">
                     <label for="mediation_time">Mediation Time</label>
-                    <input type="time" name="mediation_time" id="mediation_time" value="{{ default_time }}">
+                    <input type="time" name="mediation_time" id="mediation_time" value="{{ mediation_default_time|default:default_time }}">
                 </div>
             </div>
 
