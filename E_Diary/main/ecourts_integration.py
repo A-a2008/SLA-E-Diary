@@ -268,6 +268,9 @@ def _scrape_case(cnr: str, skip_dates: set = None) -> dict:
 # ---- public API ----
 
 def can_fetch_ecourts(case: Case) -> bool:
+    from .constants import CONSUMER_COURTS
+    if case.court in CONSUMER_COURTS:
+        return False
     return bool(case.cnr and case.cnr.strip())
 
 

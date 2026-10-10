@@ -2096,10 +2096,16 @@ def ecourts_update_single(request, case_id):
     case = get_object_or_404(Case, id=case_id)
 
     if request.method == 'POST':
+        from .constants import CONSUMER_COURTS
+        is_consumer = case.court in CONSUMER_COURTS
+
         if 'save_cnr' in request.POST:
             cnr = (request.POST.get('cnr', '') or '').strip()
             case.cnr = cnr
-            if cnr:
+            if cnr and is_consumer:
+                case.ecourts_status = 'unsupported'
+                msg = f'CNR saved for {case.case_type}/{case.case_number}/{case.case_year}. Consumer court cases are not on eCourts — not queued.'
+            elif cnr:
                 case.ecourts_status = 'pending'
                 msg = f'CNR saved for {case.case_type}/{case.case_number}/{case.case_year}. Case queued for eCourts sync.'
             else:
@@ -2111,6 +2117,8 @@ def ecourts_update_single(request, case_id):
         if 'fetch_ecourts' in request.POST:
             if not case.cnr:
                 messages.error(request, 'No CNR set. Save a CNR first.')
+            elif is_consumer:
+                messages.error(request, 'Consumer court cases are not on eCourts — cannot queue for sync.')
             else:
                 case.ecourts_status = 'pending'
                 case.save()

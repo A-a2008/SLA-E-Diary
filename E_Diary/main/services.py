@@ -12,6 +12,15 @@ This allows reuse from:
 from django.db.models import QuerySet
 from django.contrib.auth.models import User
 from .models import Case, DiaryEntry
+from .constants import CONSUMER_COURTS
+
+
+def _ecourts_status_for(court: str, cnr: str) -> str:
+    if not cnr:
+        return ''
+    if court in CONSUMER_COURTS:
+        return 'unsupported'
+    return 'pending'
 
 
 def create_case(
@@ -35,7 +44,7 @@ def create_case(
 ) -> Case:
     return Case.objects.create(
         cnr=cnr,
-        ecourts_status='pending' if cnr else '',
+        ecourts_status=_ecourts_status_for(court, cnr),
         jurisdiction=jurisdiction,
         court_level=court_level,
         court=court,

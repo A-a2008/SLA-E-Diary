@@ -9,7 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_GET
 
 from .models import OutgoingMessage, Case, DiaryEntry
-from .constants import COURT_LABELS
+from .constants import COURT_LABELS, CONSUMER_COURTS
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +105,7 @@ def ecourts_pending(request):
 
     pending = Case.objects.filter(
         ecourts_status='pending', cnr__isnull=False, disposed=False
-    ).exclude(cnr='')
+    ).exclude(cnr='').exclude(court__in=CONSUMER_COURTS)
 
     cutoff = timezone.now() - datetime.timedelta(hours=6)
 
@@ -123,7 +123,7 @@ def ecourts_pending(request):
         ecourts_status='pending'
     ).filter(
         cnr__isnull=False, disposed=False,
-    ).exclude(cnr='').annotate(
+    ).exclude(cnr='').exclude(court__in=CONSUMER_COURTS).annotate(
         last_next_date=Subquery(latest_next_date),
     ).filter(
         Q(ecourts_last_checked__isnull=True) | Q(ecourts_last_checked__lt=cutoff)
@@ -132,7 +132,7 @@ def ecourts_pending(request):
     ).distinct()[:refresh_limit]
 
     if force:
-        refresh = Case.objects.filter(cnr__isnull=False, disposed=False).exclude(cnr='')
+        refresh = Case.objects.filter(cnr__isnull=False, disposed=False).exclude(cnr='').exclude(court__in=CONSUMER_COURTS)
 
     def _serialize(case_qs):
         items = []
@@ -302,6 +302,19 @@ def queue_by_cnr(request):
 
     if cnr:
         case.cnr = cnr
+
+    from .constants import CONSUMER_COURTS
+    if case.court in CONSUMER_COURTS:
+        case.ecourts_status = 'unsupported'
+        case.save()
+        return JsonResponse({
+            'ok': False,
+            'error': 'Consumer court cases are not on eCourts — not queued.',
+            'case_id': case_id,
+            'cnr': case.cnr,
+            'ecourts_status': case.ecourts_status,
+        }, status=400)
+
     case.ecourts_status = 'pending'
     case.save()
 

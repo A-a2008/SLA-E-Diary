@@ -1,3 +1,6 @@
+# Consumer forums are not on the eCourts portal — never sync them.
+CONSUMER_COURTS = {'consumer', 'urban_consumer', 'state_consumer_basava'}
+
 COURT_LABELS = {
     'cmm':            'Chief Metropolitan Magistrate Court Complex, Bangalore',
     'mmtc':           'Metropolitan Magistrate Traffic Courts, Bangalore',
