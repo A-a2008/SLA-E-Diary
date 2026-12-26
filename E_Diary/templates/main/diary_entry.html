@@ -107,7 +107,7 @@
 
                 {% for num in page_obj.paginator.page_range %}
                     {% if num == page_obj.number %}
-                    <span style="padding: 0.5rem 1rem; background: #f2849e; color: #fff; border-radius: 4px; font-weight: 700;">{{ num }}</span>
+                    <span class="button small page-current" aria-current="page">{{ num }}</span>
                     {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
                     <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if selected_court_level %}court_level={{ selected_court_level }}&{% endif %}{% if selected_disposed %}disposed={{ selected_disposed }}&{% endif %}page={{ num }}" class="button small">{{ num }}</a>
                     {% endif %}
@@ -127,6 +127,19 @@
 </div>
 
 <style>
+    /* Active page indicator: reuse .button.small sizing, pink fill */
+    .button.small.page-current {
+        background-color: #f2849e !important;
+        box-shadow: inset 0 0 0 2px #f2849e !important;
+        color: #ffffff !important;
+        cursor: default;
+    }
+    .button.small.page-current:hover {
+        background-color: #f2849e !important;
+        box-shadow: inset 0 0 0 2px #f2849e !important;
+        color: #ffffff !important;
+    }
+
     /* Custom hover effect for the entire row since we made it clickable */
     .case-row:hover {
         background-color: rgba(242, 132, 158, 0.05) !important;
