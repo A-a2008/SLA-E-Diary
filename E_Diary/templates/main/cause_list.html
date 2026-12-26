@@ -74,17 +74,17 @@
             <div class="table-wrapper" style="overflow-x: auto;">
 <table class="alt cause-list-table" style="width: 100%;">
                     <colgroup>
-                        <col style="width: 5%;">
-                        <col style="width: 5%;">
+                        <col style="width: 6%;">
+                        <col style="width: 6%;">
                         <col style="width: 13%;">
-                        <col style="width: 32%;">
-                        <col style="width: 14%;">
+                        <col style="width: 30%;">
+                        <col style="width: 13%;">
+                        <col style="width: 11%;">
                         <col style="width: 12%;">
-                        <col style="width: 12%;">
-                        <col style="width: 7%;">
+                        <col style="width: 9%;">
                     </colgroup>
                     <thead>
-                        <tr style="white-space: nowrap;">
+                        <tr>
                             <th>Sl No.</th>
                             <th>Floor</th>
                             <th>Court Hall</th>
@@ -388,6 +388,16 @@
         .cause-list-table {
             table-layout: fixed;
         }
+        .cause-list-table th {
+            white-space: normal;
+            padding-left: 0.45em;
+            padding-right: 0.45em;
+        }
+        .cause-list-table th:nth-child(1),
+        .cause-list-table th:nth-child(2),
+        .cause-list-table th:nth-child(8) {
+            text-align: center;
+        }
     }
 
     @media (max-width: 768px) {
@@ -396,6 +406,9 @@
             width: max-content;
             min-width: 100%;
             word-break: normal;
+        }
+        .cause-list-table thead tr {
+            white-space: nowrap;
         }
         .cause-list-table td:nth-child(1),
         .cause-list-table td:nth-child(2),
