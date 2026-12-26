@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.utils.crypto import get_random_string
 from django.db.models import Q
@@ -18,7 +19,7 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from .models import Party1Type, Party2Type, Jurisdiction, CourtLevel, MediationStatus, MediationEntryType, Case, DiaryEntry, CauseListEntry, UserProfile, UserRole, CourtHallNote, Reminder, CourtHallIncharge, JudgeOnLeave, SiteSetting
+from .models import Party1Type, Party2Type, Jurisdiction, CourtLevel, MediationStatus, MediationEntryType, Case, DiaryEntry, CauseListEntry, UserProfile, UserRole, CourtHallNote, Reminder, CourtHallIncharge, JudgeOnLeave, SiteSetting, normalize_shelf_box_id
 from .constants import COURT_LABELS, BUILDING_LABELS, BUILDING_ORDER, COURT_TO_BUILDING, COURT_HALLS, COURT_HALL_FLOORS
 from .services import search_cases, get_latest_entry_data, create_diary_entry, create_case, dispose_case, reinstate_case
 from .telegram_utils import send_message
@@ -302,6 +303,11 @@ def new_case(request):
         party_2_type = (request.POST.get('party_2_type') or '').strip()
         representing = (request.POST.get('representing') or '').strip()
         cnr = (request.POST.get('cnr') or '').strip()
+        try:
+            shelf_box_id = normalize_shelf_box_id(request.POST.get('shelf_box_id'))
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+            return redirect('new_case')
 
         floor = int(request.POST.get('floor') or 0)
         case_year = int(request.POST.get('case_year') or 2024)
@@ -332,6 +338,7 @@ def new_case(request):
             party_1_total=party_1_total,
             party_2_total=party_2_total,
             cnr=cnr,
+            shelf_box_id=shelf_box_id,
         )
 
         CourtHallNote.objects.get_or_create(court=court, court_hall=court_hall, defaults={'note': ''})
@@ -366,6 +373,11 @@ def edit_case(request, case_id):
         party_2_type = (request.POST.get('party_2_type') or '').strip()
         representing = (request.POST.get('representing') or '').strip()
         cnr = (request.POST.get('cnr') or '').strip()
+        try:
+            shelf_box_id = normalize_shelf_box_id(request.POST.get('shelf_box_id'))
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+            return redirect('edit_case', case_id=case.id)
 
         floor = int(request.POST.get('floor') or 0)
         case_year = int(request.POST.get('case_year') or 2024)
@@ -400,6 +412,7 @@ def edit_case(request, case_id):
         case.party_1_total = party_1_total
         case.party_2_total = party_2_total
         case.cnr = cnr
+        case.shelf_box_id = shelf_box_id
         case.disposed = disposed
         case.save()
 
@@ -487,6 +500,18 @@ def diary_entry_case(request, case_id):
     latest_data = get_latest_entry_data(case)
 
     if request.method == 'POST':
+        if 'update_shelf_box' in request.POST:
+            try:
+                case.shelf_box_id = normalize_shelf_box_id(request.POST.get('shelf_box_id'))
+                case.save(update_fields=['shelf_box_id'])
+                if case.shelf_box_id:
+                    messages.success(request, f'Shelf Box updated to {case.shelf_box_id}.')
+                else:
+                    messages.success(request, 'Shelf Box cleared.')
+            except ValidationError as e:
+                messages.error(request, e.messages[0])
+            return redirect('diary_entry_case', case_id=case.id)
+
         if request.POST.get('dispose_case') or request.POST.get('reinstate_case'):
             if not request.user.is_superuser:
                 return redirect('diary_entry_case', case_id=case.id)

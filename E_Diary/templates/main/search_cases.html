@@ -53,6 +53,9 @@
                             <td>{{ forloop.counter }}</td>
                             <td>
                                 <strong>{{ case.case_type }} {{ case.case_number }}/{{ case.case_year }}</strong>
+                                {% if case.shelf_box_id %}
+                                <br/><small style="color: #585858; font-weight: 600;">Shelf Box: {{ case.shelf_box_id }}</small>
+                                {% endif %}
                             </td>
                             <td>
                                 {% if case.represents_party_1 %}<strong>{{ case.party_1 }}</strong>{% else %}<span>{{ case.party_1 }}</span>{% endif %}

@@ -163,6 +163,13 @@
             </div>
             <br>
 
+            <!-- ── SHELF BOX (optional) ── -->
+            <div class="field half" id="shelf-box-field" style="display:none;">
+                <label for="shelf_box_id">Shelf Box <span style="color: #999; font-weight: normal;">(optional)</span></label>
+                <input type="text" name="shelf_box_id" id="shelf_box_id" placeholder="e.g. A1 or D5" maxlength="2" autocomplete="off" pattern="[A-Za-z][0-9]" style="text-transform: uppercase;">
+            </div>
+            <br>
+
             <!-- ── SUBMIT ── -->
             <ul class="actions" id="submit-actions" style="display:none;">
                 <li><input type="submit" value="Register Case" class="primary"></li>
@@ -519,13 +526,13 @@
         'jurisdiction-field','court-complex-field','court-hall-field','floor-field',
         'case-type-field','case-number-field','case-year-field',
         'party1-field','party1-type-field','party2-field','party2-type-field',
-        'representing-field','cnr-field','submit-actions'
+        'representing-field','cnr-field','shelf-box-field','submit-actions'
     ];
     var ALL_BELOW_JURISDICTION = [
         'court-complex-field','court-hall-field','floor-field',
         'case-type-field','case-number-field','case-year-field',
         'party1-field','party1-type-field','party2-field','party2-type-field',
-        'representing-field','cnr-field','submit-actions'
+        'representing-field','cnr-field','shelf-box-field','submit-actions'
     ];
 
     window.onCourtLevelChange = function() {
@@ -601,6 +608,7 @@
         show('court-hall-field');
         show('floor-field');
         show('cnr-field');
+        show('shelf-box-field');
         if (caseTypes[courtLevel]) {
             buildCaseTypeDropdown(caseTypes[courtLevel]);
             show('case-type-field');
@@ -802,6 +810,14 @@
         if (e.key === 'Escape') hideCourtHallPanel();
     });
 
+    /* ── SHELF BOX AUTO-UPPERCASE ── */
+    var shelfBoxInput = document.getElementById('shelf_box_id');
+    if (shelfBoxInput) {
+        shelfBoxInput.addEventListener('input', function() {
+            this.value = this.value.toUpperCase();
+        });
+    }
+
     /* ── FORM SUBMIT VALIDATION ── */
     document.getElementById('new-case-form').addEventListener('submit', function(e) {
         var courtLevel = document.getElementById('court_level').value;
@@ -843,6 +859,11 @@
         var repParties = document.getElementById('representing_parties').value;
         if (!repParties) {
             alert('Please select at least one party you represent.'); e.preventDefault(); return;
+        }
+        var shelfBoxVal = document.getElementById('shelf_box_id').value.trim().toUpperCase();
+        document.getElementById('shelf_box_id').value = shelfBoxVal;
+        if (shelfBoxVal && !/^[A-Z][0-9]$/.test(shelfBoxVal)) {
+            alert('Shelf Box must be two characters: a capital letter followed by a number (e.g. A1 or D5).'); e.preventDefault(); return;
         }
     });
 

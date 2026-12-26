@@ -23,6 +23,7 @@
                 <div style="text-align: right; color: #585858; font-size: 0.85rem; line-height: 1.5; max-width: 55%;">
                     <div><strong>Court Complex:</strong> {{ court_display }}</div>
                     <div><strong>Court Hall:</strong> {{ case.court_hall }} &nbsp;|&nbsp; <strong>Floor:</strong> {{ case.floor }}</div>
+                    {% if case.shelf_box_id %}<div><strong>Shelf Box:</strong> {{ case.shelf_box_id }}</div>{% endif %}
                 </div>
             </div>
         </div>
@@ -191,6 +192,16 @@
             </div>
             <br>
 
+            <!-- ── SHELF BOX (optional) ── -->
+            <div class="field half" id="shelf-box-field" style="display:none;">
+                <label for="shelf_box_id">Shelf Box <span style="color: #999; font-weight: normal;">(optional)</span></label>
+                <input type="text" name="shelf_box_id" id="shelf_box_id" placeholder="e.g. A1 or D5"
+                       maxlength="2" autocomplete="off" pattern="[A-Za-z][0-9]"
+                       style="text-transform: uppercase;"
+                       value="{{ case.shelf_box_id|default:'' }}">
+            </div>
+            <br>
+
             <!-- ── DISPOSED ── -->
             <div class="field" id="disposed-field" style="display:block;">
                 <input type="checkbox" name="disposed" id="disposed" value="1"
@@ -292,6 +303,7 @@
         party_1_total: {{ case.party_1_total }},
         party_2_total: {{ case.party_2_total }},
         cnr: '{{ case.cnr }}',
+        shelf_box_id: '{{ case.shelf_box_id|default:"" }}',
         disposed: {% if case.disposed %}true{% else %}false{% endif %}
     };
 
@@ -595,13 +607,13 @@
         'jurisdiction-field','court-complex-field','court-hall-field','floor-field',
         'case-type-field','case-number-field','case-year-field',
         'party1-field','party1-type-field','party2-field','party2-type-field',
-        'representing-field','cnr-field','submit-actions'
+        'representing-field','cnr-field','shelf-box-field','submit-actions'
     ];
     var ALL_BELOW_JURISDICTION = [
         'court-complex-field','court-hall-field','floor-field',
         'case-type-field','case-number-field','case-year-field',
         'party1-field','party1-type-field','party2-field','party2-type-field',
-        'representing-field','cnr-field','submit-actions'
+        'representing-field','cnr-field','shelf-box-field','submit-actions'
     ];
 
     window.onCourtLevelChange = function() {
@@ -684,6 +696,7 @@
         show('court-hall-field');
         show('floor-field');
         show('cnr-field');
+        show('shelf-box-field');
         if (caseTypes[courtLevel]) {
             show('case-type-field');
         }
@@ -896,6 +909,14 @@
         if (e.key === 'Escape') hideCourtHallPanel();
     });
 
+    /* ── SHELF BOX AUTO-UPPERCASE ── */
+    var shelfBoxInput = document.getElementById('shelf_box_id');
+    if (shelfBoxInput) {
+        shelfBoxInput.addEventListener('input', function() {
+            this.value = this.value.toUpperCase();
+        });
+    }
+
     /* ── FORM SUBMIT VALIDATION ── */
     document.getElementById('edit-case-form').addEventListener('submit', function(e) {
         var courtLevel = document.getElementById('court_level').value;
@@ -937,6 +958,11 @@
         var repParties = document.getElementById('representing_parties').value;
         if (!repParties) {
             alert('Please select at least one party you represent.'); e.preventDefault(); return;
+        }
+        var shelfBoxVal = document.getElementById('shelf_box_id').value.trim().toUpperCase();
+        document.getElementById('shelf_box_id').value = shelfBoxVal;
+        if (shelfBoxVal && !/^[A-Z][0-9]$/.test(shelfBoxVal)) {
+            alert('Shelf Box must be two characters: a capital letter followed by a number (e.g. A1 or D5).'); e.preventDefault(); return;
         }
     });
 

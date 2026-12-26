@@ -1,7 +1,29 @@
+import re
 import secrets
 
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.contrib.auth.models import User, Group
+
+
+SHELF_BOX_ID_REGEX = re.compile(r'^[A-Z][0-9]$')
+SHELF_BOX_ID_ERROR_MSG = 'Shelf Box must be two characters: a capital letter followed by a number (e.g. A1 or D5).'
+shelf_box_id_validator = RegexValidator(
+    regex=r'^[A-Z][0-9]$',
+    message=SHELF_BOX_ID_ERROR_MSG,
+)
+
+
+def normalize_shelf_box_id(value):
+    if value is None:
+        return None
+    cleaned = str(value).strip().upper()
+    if not cleaned:
+        return None
+    if not SHELF_BOX_ID_REGEX.match(cleaned):
+        raise ValidationError(SHELF_BOX_ID_ERROR_MSG)
+    return cleaned
 
 
 class UserRole(models.TextChoices):
@@ -119,8 +141,25 @@ class Case(models.Model):
     party_2_total = models.IntegerField(default=1)
     disposed = models.BooleanField(default=False)
     cnr = models.CharField(max_length=50, blank=True, default='')
+    shelf_box_id = models.CharField(
+        max_length=2,
+        null=True,
+        blank=True,
+        validators=[shelf_box_id_validator],
+    )
     ecourts_status = models.CharField(max_length=20, blank=True, default='')
     ecourts_last_checked = models.DateTimeField(null=True, blank=True)
+
+    def clean(self):
+        super().clean()
+        try:
+            self.shelf_box_id = normalize_shelf_box_id(self.shelf_box_id)
+        except ValidationError as e:
+            raise ValidationError({'shelf_box_id': e.messages})
+
+    def save(self, *args, **kwargs):
+        self.shelf_box_id = normalize_shelf_box_id(self.shelf_box_id)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.case_type} {self.case_number}/{self.case_year} — {self.party_1} vs {self.party_2}"

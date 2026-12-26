@@ -41,9 +41,11 @@ def create_case(
     party_1_total: int = 1,
     party_2_total: int = 1,
     cnr: str = '',
+    shelf_box_id=None,
 ) -> Case:
     return Case.objects.create(
         cnr=cnr,
+        shelf_box_id=shelf_box_id,
         ecourts_status=_ecourts_status_for(court, cnr),
         jurisdiction=jurisdiction,
         court_level=court_level,
@@ -93,7 +95,8 @@ def search_cases(
                 Q(party_1__icontains=query) |
                 Q(party_2__icontains=query) |
                 Q(case_type__icontains=query) |
-                Q(court__icontains=query)
+                Q(court__icontains=query) |
+                Q(shelf_box_id__icontains=query)
             )
 
     if court_level:

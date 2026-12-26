@@ -5,9 +5,9 @@ from .models import *
 
 @admin.register(Case)
 class CaseAdmin(admin.ModelAdmin):
-    list_display = ('case_type', 'case_number', 'case_year', 'party_1', 'party_2', 'court', 'mediation_status', 'mediation_next_date', 'mediation_referred_date', 'disposed')
+    list_display = ('case_type', 'case_number', 'case_year', 'party_1', 'party_2', 'court', 'shelf_box_id', 'mediation_status', 'mediation_next_date', 'mediation_referred_date', 'disposed')
     list_filter = ('disposed', 'court_level', 'jurisdiction', 'mediation_status')
-    search_fields = ('case_number', 'party_1', 'party_2', 'case_type')
+    search_fields = ('case_number', 'party_1', 'party_2', 'case_type', 'shelf_box_id')
 
 @admin.register(DiaryEntry)
 class DiaryEntryAdmin(admin.ModelAdmin):

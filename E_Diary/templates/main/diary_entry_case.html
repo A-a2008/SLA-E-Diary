@@ -63,6 +63,24 @@
                 {% if case.cnr %}
                 <span><strong>CNR:</strong> <code style="font-size: 0.8rem;">{{ case.cnr }}</code></span>
                 {% endif %}
+                <span id="shelf-box-display-wrap">
+                    <strong>Shelf Box:</strong>
+                    {% if case.shelf_box_id %}
+                    <code style="font-size: 0.85rem;">{{ case.shelf_box_id }}</code>
+                    <a href="#" id="shelf-box-toggle-btn" style="font-size: 0.8rem; margin-left: 0.25rem; text-decoration: underline;">Edit</a>
+                    {% else %}
+                    <em style="color: #888;">Not set</em>
+                    <a href="#" id="shelf-box-toggle-btn" style="font-size: 0.8rem; margin-left: 0.25rem; text-decoration: underline;">+ Add</a>
+                    {% endif %}
+                </span>
+                <form method="post" action="{% url 'diary_entry_case' case.id %}" id="shelf-box-inline-form" style="display: none; align-items: center; gap: 0.35rem; margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="update_shelf_box" value="1">
+                    <strong>Shelf Box:</strong>
+                    <input type="text" name="shelf_box_id" id="inline_shelf_box_id" value="{{ case.shelf_box_id|default:'' }}" placeholder="e.g. A1" maxlength="2" autocomplete="off" pattern="[A-Za-z][0-9]" style="width: 5.5rem; display: inline-block; text-transform: uppercase; height: 2rem; padding: 0 0.5rem;">
+                    <button type="submit" class="button primary small" style="height: 2rem; line-height: 2rem; padding: 0 0.75rem;">Save</button>
+                    <button type="button" id="shelf-box-cancel-btn" class="button small" style="height: 2rem; line-height: 2rem; padding: 0 0.75rem;">Cancel</button>
+                </form>
                  {% if case.mediation_status != mediation_statuses.NONE and case.mediation_next_date %}
                  <span><strong>Mediation Date:</strong> {{ case.mediation_next_date|date:"d M Y" }}</span>
                  {% endif %}
@@ -256,6 +274,46 @@
 
     </div>
 </div>
+
+<script>
+(function() {
+  var toggleBtn = document.getElementById('shelf-box-toggle-btn');
+  var displayWrap = document.getElementById('shelf-box-display-wrap');
+  var inlineForm = document.getElementById('shelf-box-inline-form');
+  var cancelBtn = document.getElementById('shelf-box-cancel-btn');
+  var input = document.getElementById('inline_shelf_box_id');
+
+  if (toggleBtn && inlineForm && displayWrap) {
+    toggleBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      displayWrap.style.display = 'none';
+      inlineForm.style.display = 'inline-flex';
+      if (input) input.focus();
+    });
+  }
+  if (cancelBtn && inlineForm && displayWrap) {
+    cancelBtn.addEventListener('click', function() {
+      inlineForm.style.display = 'none';
+      displayWrap.style.display = '';
+    });
+  }
+  if (input) {
+    input.addEventListener('input', function() {
+      this.value = this.value.toUpperCase();
+    });
+  }
+  if (inlineForm) {
+    inlineForm.addEventListener('submit', function(e) {
+      var val = input ? input.value.trim().toUpperCase() : '';
+      if (input) input.value = val;
+      if (val && !/^[A-Z][0-9]$/.test(val)) {
+        alert('Shelf Box must be two characters: a capital letter followed by a number (e.g. A1 or D5).');
+        e.preventDefault();
+      }
+    });
+  }
+})();
+</script>
 
 {% if show_payments_ui %}
 <script>
