@@ -193,3 +193,11 @@ class CauseListShelfBoxExportTests(TestCase):
         self.assertIn('D5', html)
         self.assertIn('colspan="8"', html)
 
+    def test_cause_list_web_page_includes_shelf_box(self):
+        resp = self.client.get(reverse('cause_list'), {'date': self.test_date.isoformat()})
+        self.assertEqual(resp.status_code, 200)
+        content = resp.content.decode('utf-8')
+        self.assertIn('Shelf Box', content)
+        self.assertIn('D5', content)
+        self.assertNotIn('Shelf Box ID', content)
+
