@@ -1,9 +1,14 @@
+import datetime
+from io import BytesIO
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Case, CourtLevel, Jurisdiction, Party1Type, Party2Type
+from .constants import COURT_LABELS, COURT_TO_BUILDING
+from .models import Case, CauseListEntry, CourtLevel, Jurisdiction, Party1Type, Party2Type
 from .services import search_cases
 
 
@@ -137,3 +142,54 @@ class ShelfBoxIdViewAndSearchTests(TestCase):
                 content = resp.content.decode('utf-8')
                 self.assertIn('Shelf Box', content)
                 self.assertNotIn('Shelf Box ID', content)
+
+
+class CauseListShelfBoxExportTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='exporter', password='pw')
+        self.client.force_login(self.user)
+        self.test_date = datetime.date(2026, 12, 26)
+        self.case_with_box = Case.objects.create(**_base_case_kwargs(case_number='701', shelf_box_id='d5'))
+        self.case_without_box = Case.objects.create(**_base_case_kwargs(case_number='702', shelf_box_id=None))
+        self.entry_with = CauseListEntry.objects.create(date=self.test_date, case=self.case_with_box, list_i=1)
+        self.entry_without = CauseListEntry.objects.create(date=self.test_date, case=self.case_without_box, list_i=2)
+        self.entry_with.sl_no = 1
+        self.entry_with.stage = 'Hearing'
+        self.entry_without.sl_no = 2
+        self.entry_without.stage = 'Evidence'
+
+    def test_cause_list_docx_includes_shelf_box_column(self):
+        from docx import Document
+
+        resp = self.client.get(reverse('cause_list_docx'), {'date': self.test_date.isoformat()})
+        self.assertEqual(resp.status_code, 200)
+        doc = Document(BytesIO(resp.content))
+        self.assertGreaterEqual(len(doc.tables), 1)
+        table = doc.tables[0]
+        self.assertEqual(len(table.columns), 8)
+        self.assertEqual(table.rows[0].cells[7].text.strip(), 'Shelf Box')
+        values = {row.cells[7].text.strip() for row in table.rows[1:]}
+        self.assertIn('D5', values)
+        self.assertIn('—', values)
+
+    def test_cause_list_pdf_and_template_include_shelf_box(self):
+        resp = self.client.get(reverse('cause_list_pdf'), {'date': self.test_date.isoformat()})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp['Content-Type'], 'application/pdf')
+        self.assertTrue(resp.content.startswith(b'%PDF'))
+
+        html = render_to_string('main/cause_list_pdf.html', {
+            'building_groups': [('family_court', [self.entry_with, self.entry_without])],
+            'date_obj': self.test_date,
+            'court_labels': COURT_LABELS,
+            'court_to_building': COURT_TO_BUILDING,
+            'court_hall_incharges': {},
+            'judges_on_leave': {},
+            'judges_on_leave_labels': [],
+            'not_to_be_taken': [],
+            'family_further_dates': {'CCH-4': ['01 Jan 2027']},
+        })
+        self.assertIn('Shelf Box', html)
+        self.assertIn('D5', html)
+        self.assertIn('colspan="8"', html)
+

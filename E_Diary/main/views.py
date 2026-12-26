@@ -1412,12 +1412,13 @@ def cause_list_docx(request):
             rep_role, rep_numbers = rep_formatted.split('<br>', 1)
         else:
             rep_role, rep_numbers = rep_formatted, ''
+        shelf_box = entry.case.shelf_box_id or '—'
         if bldg_code == 'mediation_centre':
             data = [str(entry.sl_no), str(entry.case.floor), None, None, (rep_role, rep_numbers), entry.stage or '—',
-                    entry.mediation_time.strftime('%I:%M %p') if entry.mediation_time else '—']
+                    entry.mediation_time.strftime('%I:%M %p') if entry.mediation_time else '—', shelf_box]
         else:
             cause_list_nos = f"List I: {entry.list_i or '—'}\nList II: {entry.list_ii or '—'}"
-            data = [str(entry.sl_no), str(entry.case.floor), None, None, (rep_role, rep_numbers), entry.stage or '—', cause_list_nos]
+            data = [str(entry.sl_no), str(entry.case.floor), None, None, (rep_role, rep_numbers), entry.stage or '—', cause_list_nos, shelf_box]
         for i, val in enumerate(data):
             cell = row[i]
             set_cell_width(cell, col_widths[i])
@@ -1459,7 +1460,7 @@ def cause_list_docx(request):
             else:
                 cell.text = ''
                 p = cell.paragraphs[0]
-                if i in (0, 1):
+                if i in (0, 1, 7):
                     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 if i == 4 and isinstance(val, tuple):
                     run_role = p.add_run(val[0])
@@ -1489,7 +1490,7 @@ def cause_list_docx(request):
         bldg_run.font.name = 'Helvetica'
         bldg_run.font.color.rgb = RGBColor(0xc4, 0x45, 0x69)
 
-        table = doc.add_table(rows=1, cols=7)
+        table = doc.add_table(rows=1, cols=8)
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
         table.autofit = False
 
@@ -1550,8 +1551,8 @@ def cause_list_docx(request):
                 table = _add_docx_new_table(doc, bldg_name)
                 is_mediation = False
                 hdr = table.rows[0].cells
-                headers = ['Sl No.', 'Floor', 'Court Hall', 'Case & Parties', 'Representing', 'Stage', 'Cause List']
-                col_widths = [Cm(1.5), Cm(1.5), Cm(3.0), Cm(4.9), Cm(2.8), Cm(2.2), Cm(2.3)]
+                headers = ['Sl No.', 'Floor', 'Court Hall', 'Case & Parties', 'Representing', 'Stage', 'Cause List', 'Shelf Box']
+                col_widths = [Cm(1.2), Cm(1.3), Cm(2.8), Cm(4.5), Cm(2.6), Cm(2.1), Cm(2.3), Cm(1.4)]
                 for j, h in enumerate(headers):
                     set_cell_width(hdr[j], col_widths[j])
                     hdr[j].text = ''
@@ -1588,8 +1589,8 @@ def cause_list_docx(request):
                 table = _add_docx_new_table(doc, bldg_name)
                 is_mediation = (bldg_code == 'mediation_centre')
                 hdr = table.rows[0].cells
-                headers = ['Sl No.', 'Floor', 'Court Hall', 'Case & Parties', 'Representing', 'Stage', 'Time' if is_mediation else 'Cause List']
-                col_widths = [Cm(1.5), Cm(1.5), Cm(3.0), Cm(4.9), Cm(2.8), Cm(2.2), Cm(2.3)]
+                headers = ['Sl No.', 'Floor', 'Court Hall', 'Case & Parties', 'Representing', 'Stage', 'Time' if is_mediation else 'Cause List', 'Shelf Box']
+                col_widths = [Cm(1.2), Cm(1.3), Cm(2.8), Cm(4.5), Cm(2.6), Cm(2.1), Cm(2.3), Cm(1.4)]
                 for j, h in enumerate(headers):
                     set_cell_width(hdr[j], col_widths[j])
                     hdr[j].text = ''

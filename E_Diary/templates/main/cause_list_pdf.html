@@ -15,6 +15,7 @@
         th { background: #f5f5f5; font-weight: bold; text-align: center; }
         .sl { text-align: center; }
         .floor { text-align: center; }
+        .shelf-box { text-align: center; }
         .cl { word-break: break-all; }
         .wed-sat-box { font-size: 11pt; margin-bottom: 0.3cm; padding: 0.15cm 0.3cm; border: 1px solid #ccc; border-radius: 0.1cm; line-height: 1.6; }
     </style>
@@ -38,27 +39,29 @@
     <h2>{{ bldg_code|building_label }}</h2>
     <table>
         <colgroup>
+            <col style="width: 1.1cm;">
             <col style="width: 1.2cm;">
-            <col style="width: 1.3cm;">
-            <col style="width: 3.0cm;">
-            <col style="width: 5.3cm;">
-            <col style="width: 2.6cm;">
-            <col style="width: 2.5cm;">
+            <col style="width: 2.8cm;">
+            <col style="width: 4.8cm;">
+            <col style="width: 2.4cm;">
             <col style="width: 2.3cm;">
+            <col style="width: 2.3cm;">
+            <col style="width: 1.3cm;">
         </colgroup>
         <thead>
             <tr>
-                <th style="width: 1.2cm;">Sl No.</th>
-                <th style="width: 1.3cm;">Floor</th>
-                <th style="width: 3.0cm;">Court Hall</th>
-                <th style="width: 5.3cm;">Case &amp; Parties</th>
-                <th style="width: 2.6cm;">Representing</th>
-                <th style="width: 2.5cm;">Stage</th>
+                <th style="width: 1.1cm;">Sl No.</th>
+                <th style="width: 1.2cm;">Floor</th>
+                <th style="width: 2.8cm;">Court Hall</th>
+                <th style="width: 4.8cm;">Case &amp; Parties</th>
+                <th style="width: 2.4cm;">Representing</th>
+                <th style="width: 2.3cm;">Stage</th>
                 {% if bldg_code == 'mediation_centre' %}
                 <th style="width: 2.3cm;">Time</th>
                 {% else %}
                 <th style="width: 2.3cm;">Cause List</th>
                 {% endif %}
+                <th style="width: 1.3cm;">Shelf Box</th>
             </tr>
         </thead>
         <tbody>
@@ -67,9 +70,9 @@
             {% for group in hall_groups %}
             {% for entry in group.list %}
             <tr>
-                <td class="sl" style="width: 1.2cm;">{{ entry.sl_no }}</td>
-                <td class="floor" style="width: 1.3cm;">{{ entry.case.floor }}</td>
-                <td class="ch" style="width: 3.0cm;">
+                <td class="sl" style="width: 1.1cm;">{{ entry.sl_no }}</td>
+                <td class="floor" style="width: 1.2cm;">{{ entry.case.floor }}</td>
+                <td class="ch" style="width: 2.8cm;">
                     {% with effective_court=entry.mediation_court|default:entry.case.court %}
                     {% with effective_hall=entry.mediation_court_hall|default:entry.case.court_hall %}
                     {% with hall_key=effective_court|stringformat:"s"|add:"__"|add:effective_hall %}
@@ -87,19 +90,20 @@
                     {% endwith %}
                     {% endwith %}
                 </td>
-                <td class="case-col" style="width: 5.3cm;">
+                <td class="case-col" style="width: 4.8cm;">
                     <strong>{{ entry.case.case_type }}/{{ entry.case.case_number }}/{{ entry.case.case_year }}</strong><br>
                     {% if entry.case.represents_party_1 %}<strong>{{ entry.case.party_1 }}</strong>{% else %}{{ entry.case.party_1 }}{% endif %} vs {% if entry.case.represents_party_2 %}<strong>{{ entry.case.party_2 }}</strong>{% else %}{{ entry.case.party_2 }}{% endif %}
                 </td>
-                <td class="rep-col" style="width: 2.6cm;">{{ entry.case.representing_formatted|safe }}</td>
-                <td class="stage-col" style="width: 2.5cm;">{{ entry.stage|default:'—' }}</td>
+                <td class="rep-col" style="width: 2.4cm;">{{ entry.case.representing_formatted|safe }}</td>
+                <td class="stage-col" style="width: 2.3cm;">{{ entry.stage|default:'—' }}</td>
                 <td class="cl" style="width: 2.3cm;">
                     List I: {{ entry.list_i|default:'—' }}<br>
                     List II: {{ entry.list_ii|default:'—' }}
                 </td>
+                <td class="shelf-box" style="width: 1.3cm;">{{ entry.case.shelf_box_id|default:'—' }}</td>
             </tr>
             {% endfor %}
-            <tr><td colspan="7" style="padding: 0.15cm 0.3cm; background: #f9f9f9; font-size: 10pt; color: #666; border-bottom: 2px solid #ccc;">
+            <tr><td colspan="8" style="padding: 0.15cm 0.3cm; background: #f9f9f9; font-size: 10pt; color: #666; border-bottom: 2px solid #ccc;">
                 <strong>To be taken ({{ group.grouper }}):</strong>
                 {% if group.grouper in family_further_dates %}
                 {{ family_further_dates|dict_key:group.grouper|join:", " }}
@@ -111,9 +115,9 @@
             {% else %}
             {% for entry in bldg_entries %}
             <tr>
-                <td class="sl" style="width: 1.2cm;">{{ entry.sl_no }}</td>
-                <td class="floor" style="width: 1.3cm;">{{ entry.case.floor }}</td>
-                <td class="ch" style="width: 3.0cm;">
+                <td class="sl" style="width: 1.1cm;">{{ entry.sl_no }}</td>
+                <td class="floor" style="width: 1.2cm;">{{ entry.case.floor }}</td>
+                <td class="ch" style="width: 2.8cm;">
                     {% with effective_court=entry.mediation_court|default:entry.case.court %}
                     {% with effective_hall=entry.mediation_court_hall|default:entry.case.court_hall %}
                     {% with hall_key=effective_court|stringformat:"s"|add:"__"|add:effective_hall %}
@@ -131,12 +135,12 @@
                     {% endwith %}
                     {% endwith %}
                 </td>
-                <td class="case-col" style="width: 5.3cm;">
+                <td class="case-col" style="width: 4.8cm;">
                     <strong>{{ entry.case.case_type }}/{{ entry.case.case_number }}/{{ entry.case.case_year }}</strong><br>
                     {% if entry.case.represents_party_1 %}<strong>{{ entry.case.party_1 }}</strong>{% else %}{{ entry.case.party_1 }}{% endif %} vs {% if entry.case.represents_party_2 %}<strong>{{ entry.case.party_2 }}</strong>{% else %}{{ entry.case.party_2 }}{% endif %}
                 </td>
-                <td class="rep-col" style="width: 2.6cm;">{{ entry.case.representing_formatted|safe }}</td>
-                <td class="stage-col" style="width: 2.5cm;">{{ entry.stage|default:'—' }}</td>
+                <td class="rep-col" style="width: 2.4cm;">{{ entry.case.representing_formatted|safe }}</td>
+                <td class="stage-col" style="width: 2.3cm;">{{ entry.stage|default:'—' }}</td>
                 {% if bldg_code == 'mediation_centre' %}
                 <td class="cl" style="width: 2.3cm;">
                     {{ entry.mediation_time|time:'h:i A'|default:'—' }}
@@ -147,6 +151,7 @@
                     List II: {{ entry.list_ii|default:'—' }}
                 </td>
                 {% endif %}
+                <td class="shelf-box" style="width: 1.3cm;">{{ entry.case.shelf_box_id|default:'—' }}</td>
             </tr>
             {% endfor %}
             {% endif %}
