@@ -1,0 +1,16 @@
+[Unit]
+Description=SLA E-Diary Telegram Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vsva
+WorkingDirectory=/home/vsva/SLA-E-Diary/telegram_worker
+ExecStart=/home/vsva/SLA-E-Diary/telegram_worker/.venv/bin/python bot.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

@@ -113,7 +113,7 @@ def handle_ai_diary_entry(chat_id, text, profile):
 
     if extraction.mediation_clarification_needed:
         set_state(chat_id, 'AWAITING_MEDIATION_CLARIFICATION',
-                  extraction_data=extraction.dict())
+                  extraction_data=extraction.model_dump())
         send_message(chat_id,
                      'I noticed you mentioned mediation, but I\'m not sure whether:\n'
                      '1️⃣ You attended a regular COURT hearing where mediation was discussed\n'
@@ -133,6 +133,7 @@ def handle_ai_diary_entry(chat_id, text, profile):
     try:
         case_context = {
             'representing': case.representing,
+            'represents_party_1': case.represents_party_1,
             'party_1': case.party_1,
             'party_2': case.party_2,
             'case_display': f"{case.case_type}/{case.case_number}/{case.case_year}",

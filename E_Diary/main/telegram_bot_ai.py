@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 NVIDIA_API_KEY = os.getenv('NVIDIA_API_KEY')
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
-LLM_MODEL = 'openai/gpt-oss-20b'
+LLM_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b'
 
 
 class ClassificationResult(BaseModel):
@@ -83,13 +83,14 @@ def extract_diary_entry(text: str, case_context: dict = None) -> DiaryEntryExtra
     context_block = ""
     if case_context:
         representing = case_context.get('representing', 'unknown')
+        represents_party_1 = case_context.get('represents_party_1', True)
         party_1 = case_context.get('party_1', '')
         party_2 = case_context.get('party_2', '')
         case_display = case_context.get('case_display', '')
         context_block = f"""
 CASE CONTEXT (use this to determine 'theirs' vs 'ours'):
 - Case: {case_display}
-- We represent: {representing} ({'party_1' if representing == 'party_1' else 'party_2'})
+- We represent: {representing} ({'party_1' if represents_party_1 else 'party_2'})
 - Party 1: {party_1}
 - Party 2: {party_2}
 

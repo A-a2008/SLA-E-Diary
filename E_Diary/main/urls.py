@@ -1,6 +1,12 @@
 from django.urls import path
 from .views import *
-from .api import pending_messages, mark_sent, mark_sent_batch, ecourts_pending, ecourts_upsert, queue_by_cnr
+from .api import (
+    pending_messages, mark_sent, mark_sent_batch,
+    ecourts_pending, ecourts_upsert, queue_by_cnr,
+    telegram_get_user, telegram_link_user, telegram_match_case,
+    telegram_commit, telegram_create_reminder,
+    telegram_due_reminders, telegram_mark_reminders_sent,
+)
 
 urlpatterns = [
     path('', home, name='home'),
@@ -49,4 +55,11 @@ urlpatterns = [
     path('api/ecourts/pending/', ecourts_pending, name='api_ecourts_pending'),
     path('api/ecourts/upsert/', ecourts_upsert, name='api_ecourts_upsert'),
     path('api/ecourts/queue/', queue_by_cnr, name='api_ecourts_queue'),
+    path('api/telegram/user/', telegram_get_user, name='api_telegram_user'),
+    path('api/telegram/link/', telegram_link_user, name='api_telegram_link'),
+    path('api/telegram/match-case/', telegram_match_case, name='api_telegram_match_case'),
+    path('api/telegram/commit/', telegram_commit, name='api_telegram_commit'),
+    path('api/telegram/reminder/', telegram_create_reminder, name='api_telegram_reminder'),
+    path('api/telegram/due-reminders/', telegram_due_reminders, name='api_telegram_due_reminders'),
+    path('api/telegram/reminders-sent/', telegram_mark_reminders_sent, name='api_telegram_reminders_sent'),
 ]

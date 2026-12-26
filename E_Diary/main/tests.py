@@ -1,5 +1,7 @@
 import datetime
+import json
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -8,7 +10,10 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .constants import COURT_LABELS, COURT_TO_BUILDING
-from .models import Case, CauseListEntry, CourtLevel, Jurisdiction, Party1Type, Party2Type
+from .models import (
+    Case, CauseListEntry, CourtLevel, DiaryEntry, Jurisdiction,
+    MediationStatus, Party1Type, Party2Type, Reminder, UserProfile,
+)
 from .services import search_cases
 
 
@@ -200,4 +205,160 @@ class CauseListShelfBoxExportTests(TestCase):
         self.assertIn('Shelf Box', content)
         self.assertIn('D5', content)
         self.assertNotIn('Shelf Box ID', content)
+
+
+class TelegramWorkerApiTests(TestCase):
+    TOKEN = 'test-secret-token'
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='adv1', first_name='Aryan', last_name='SLA', password='pw')
+        self.profile = UserProfile.objects.create(user=self.user, role='advocate', telegram_code='123456')
+        self.case1 = Case.objects.create(**_base_case_kwargs(case_number='801', party_1='Rama', party_2='Shama'))
+        self.case2 = Case.objects.create(**_base_case_kwargs(case_number='802', party_1='Rama Devi', party_2='Kumar'))
+        self.headers = {'HTTP_AUTHORIZATION': f'Bearer {self.TOKEN}'}
+
+    def _post_json(self, url_name, body, headers=None):
+        return self.client.post(
+            reverse(url_name),
+            data=json.dumps(body),
+            content_type='application/json',
+            **(self.headers if headers is None else headers),
+        )
+
+    @patch('main.api.API_TOKEN', TOKEN)
+    def test_auth_required(self):
+        resp = self.client.get(reverse('api_telegram_user'), {'chat_id': '999'})
+        self.assertEqual(resp.status_code, 401)
+
+    @patch('main.api.API_TOKEN', TOKEN)
+    def test_user_lookup_and_link(self):
+        resp = self.client.get(reverse('api_telegram_user'), {'chat_id': '999111'}, **self.headers)
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(resp.json()['linked'])
+
+        bad = self._post_json('api_telegram_link', {'chat_id': '999111', 'code': '000000'})
+        self.assertEqual(bad.status_code, 404)
+
+        ok = self._post_json('api_telegram_link', {'chat_id': '999111', 'code': '123456'})
+        self.assertEqual(ok.status_code, 200)
+        self.assertTrue(ok.json()['ok'])
+        self.assertEqual(ok.json()['username'], 'adv1')
+
+        resp = self.client.get(reverse('api_telegram_user'), {'chat_id': '999111'}, **self.headers)
+        self.assertTrue(resp.json()['linked'])
+        self.assertEqual(resp.json()['username'], 'adv1')
+
+    @patch('main.api.API_TOKEN', TOKEN)
+    def test_match_case_exact_ambiguous_none(self):
+        r_exact = self._post_json('api_telegram_match_case', {
+            'case_type': 'OS', 'case_number': '801', 'case_year': 2026,
+        })
+        self.assertEqual(r_exact.json()['status'], 'exact')
+        self.assertEqual(r_exact.json()['cases'][0]['id'], self.case1.id)
+
+        r_amb = self._post_json('api_telegram_match_case', {
+            'case_number': '80', 'party_1': 'Rama',
+        })
+        self.assertEqual(r_amb.json()['status'], 'ambiguous')
+        self.assertEqual(len(r_amb.json()['cases']), 2)
+
+        r_none = self._post_json('api_telegram_match_case', {
+            'case_type': 'WP', 'case_number': '9999', 'case_year': 2026,
+        })
+        self.assertEqual(r_none.json()['status'], 'none')
+
+    @patch('main.api.API_TOKEN', TOKEN)
+    def test_commit_diary_entry_idempotent_and_dual_mediation(self):
+        self.profile.telegram_chat_id = '777'
+        self.profile.save()
+
+        payload = {
+            'previous_date': '20-12-2026',
+            'next_date': '15-01-2027',
+            'mediation_next_date': '05-01-2027',
+            'business': 'Referred to mediation.',
+            'stage': 'Mediation',
+            'is_mediation': False,
+        }
+        r1 = self._post_json('api_telegram_commit', {
+            'chat_id': '777', 'update_id': 5001, 'action': 'diary_entry',
+            'case_id': self.case1.id, 'payload': payload,
+        })
+        self.assertEqual(r1.status_code, 200)
+        d1 = r1.json()
+        self.assertTrue(d1['ok'])
+        self.assertTrue(d1['dual_mediation'])
+        self.assertEqual(DiaryEntry.objects.filter(case=self.case1).count(), 2)
+        self.case1.refresh_from_db()
+        self.assertEqual(self.case1.mediation_status, MediationStatus.REFERRED)
+
+        r_dup = self._post_json('api_telegram_commit', {
+            'chat_id': '777', 'update_id': 5001, 'action': 'diary_entry',
+            'case_id': self.case1.id, 'payload': payload,
+        })
+        self.assertTrue(r_dup.json().get('duplicate'))
+        self.assertEqual(DiaryEntry.objects.filter(case=self.case1).count(), 2)
+
+    @patch('main.api.API_TOKEN', TOKEN)
+    def test_commit_advance_and_cnr(self):
+        self.profile.telegram_chat_id = '778'
+        self.profile.save()
+        DiaryEntry.objects.create(
+            case=self.case1, entry_type='business',
+            previous_date=datetime.date(2026, 12, 1),
+            next_date=datetime.date(2027, 1, 10),
+            court='City Civil', court_hall='CCH-4', floor=1,
+            case_number_display='OS/801/2026', representing='Plaintiff',
+            stage='Hearing', business='Old biz', advocate=self.user,
+        )
+
+        r_adv = self._post_json('api_telegram_commit', {
+            'chat_id': '778', 'update_id': 6001, 'action': 'advance',
+            'case_id': self.case1.id,
+            'payload': {'next_date': '02-01-2027', 'business': 'Preponed', 'stage': 'Arguments'},
+        })
+        self.assertEqual(r_adv.status_code, 200)
+        self.assertEqual(r_adv.json()['next_date'], '02-01-2027')
+
+        r_cnr = self._post_json('api_telegram_commit', {
+            'chat_id': '778', 'update_id': 6002, 'action': 'cnr',
+            'case_id': self.case1.id,
+            'payload': {'cnr': 'kabc010299112025'},
+        })
+        self.assertEqual(r_cnr.status_code, 200)
+        self.assertTrue(r_cnr.json()['matched'])
+        self.case1.refresh_from_db()
+        self.assertEqual(self.case1.cnr, 'KABC010299112025')
+        self.assertEqual(self.case1.ecourts_status, 'pending')
+
+    @patch('main.api.API_TOKEN', TOKEN)
+    def test_reminder_create_due_and_mark_sent(self):
+        self.profile.telegram_chat_id = '779'
+        self.profile.save()
+        entry = DiaryEntry.objects.create(
+            case=self.case1, entry_type='business',
+            previous_date=datetime.date.today(),
+            next_date=datetime.date.today() + datetime.timedelta(days=10),
+            court='City Civil', court_hall='CCH-4', floor=1,
+            case_number_display='OS/801/2026', representing='Plaintiff',
+            stage='Hearing', business='Biz', advocate=self.user,
+        )
+
+        r_create = self._post_json('api_telegram_reminder', {
+            'chat_id': '779', 'diary_entry_id': entry.id,
+            'task': 'Prepare arguments', 'frequency': 'daily',
+            'ramp_up': True, 'start_on': datetime.date.today().strftime('%d-%m-%Y'),
+        })
+        self.assertEqual(r_create.status_code, 200)
+        rem_id = r_create.json()['reminder_id']
+
+        r_due = self._post_json('api_telegram_due_reminders', {'force': True})
+        self.assertEqual(r_due.status_code, 200)
+        ids = [m['reminder_id'] for m in r_due.json()['messages']]
+        self.assertIn(rem_id, ids)
+
+        r_mark = self._post_json('api_telegram_reminders_sent', {'ids': [rem_id]})
+        self.assertEqual(r_mark.status_code, 200)
+        self.assertEqual(r_mark.json()['count'], 1)
+        self.assertIsNotNone(Reminder.objects.get(id=rem_id).last_sent_at)
 
